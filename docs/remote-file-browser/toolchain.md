@@ -130,6 +130,39 @@ $env:ANDROID_NDK_HOME = 'C:\Users\Steve\AppData\Local\Android\Sdk\ndk\28.2.13676
 $env:JAVA_HOME       = 'C:\Users\Steve\scoop\apps\zulu21-jdk\current'
 ```
 
+### Windows 安装包（Inno Setup）
+
+仓库自带的 `support/scripts/compile_windows_exe-inno.iss` 可直接出安装包（不需要 VS/签名）：
+
+```powershell
+# 1) 安装 Inno Setup（winget 会装到当前用户，无需管理员）
+winget install --id JRSoftware.InnoSetup --exact
+
+# 2) 准备 payload：Release 产物 + 图标 + VC 运行库
+$payload='D:\AI\AAA\inno-payload'; $out='D:\AI\AAA\inno-out'
+Copy-Item 'D:\AI\AAA\localsend\app\build\windows\x64\runner\Release\*' $payload -Recurse -Force
+Copy-Item 'D:\AI\AAA\localsend\app\assets\packaging\logo.ico' $payload -Force
+Copy-Item 'D:\AI\AAA\localsend\support\build\windows\x64\*' $payload -Recurse -Force
+
+# 3) 编译（未签名构建必须加这两个 /D 开关）
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" `
+  "/DPayloadDir=$payload" "/DResultDir=$out" /DSkipSignTool /DSkipMsixHelper `
+  'support\scripts\compile_windows_exe-inno.iss'
+# 产物：D:\AI\AAA\inno-out\localsend.exe
+```
+
+- `/DSkipSignTool`：`.iss` 里 `SignTool=MySignTool`，不签就跳过；
+- `/DSkipMsixHelper`：Windows 的 `Add-AppxPackage` 拒绝未签名 msix，未签名构建按脚本注释不打包该 helper；
+- 静默验证安装：`localsend.exe /VERYSILENT /CURRENTUSER /DIR=<临时目录>`，之后 `unins000.exe /VERYSILENT` 卸载。
+
+### 发布到 GitHub Releases
+
+```powershell
+gh release create v1.19.0-fs.1 --repo Kangmori/localsend `
+  --title "..." --notes-file RELEASE_NOTES.md `
+  LocalSend-1.19.0-remote-fs-win-x64-setup.exe `
+  LocalSend-1.19.0-remote-fs-android-arm64.apk CHANGES.patch SHA256SUMS.txt
+```
 ## 5. 构建期踩到的坑（Windows / Android）
 
 | 现象 | 原因 | 处理 |

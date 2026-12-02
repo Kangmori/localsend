@@ -7,6 +7,18 @@
 >
 > 上游基线：`localsend/localsend` @ `44f48f1`。本 fork：**https://github.com/Kangmori/localsend**（仅供自用/侧载构建）。
 
+## 下载（Releases）
+
+最新构建：**[v1.19.0-fs.1](https://github.com/Kangmori/localsend/releases/tag/v1.19.0-fs.1)**
+
+| 平台 | 文件 |
+| --- | --- |
+| Windows x64 | `LocalSend-1.19.0-remote-fs-win-x64-setup.exe`（安装包，含卸载程序） |
+| Android arm64-v8a | `LocalSend-1.19.0-remote-fs-android-arm64.apk`（侧载签名） |
+| 其它 | `CHANGES.patch`（源码补丁）、`SHA256SUMS.txt`（校验值） |
+
+> 二进制未做代码签名：Windows SmartScreen 可能提示，Android 与官方版本签名不同，需先卸载官方版再安装。
+
 ## 功能一览
 
 | 能力 | 说明 |
