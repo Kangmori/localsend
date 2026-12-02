@@ -5,7 +5,7 @@
 > 新建/重命名/删除。所有改动都建立在原有 mTLS 身份之上，**不修改上游协议**，
 > 而是新增可选的 `/api/localsend/v3/fs/*` 扩展端点；老版本客户端完全不受影响。
 >
-> 上游基线：`localsend/localsend` @ `44f48f1`（浅克隆）。本 fork 仅供自用/侧载构建。
+> 上游基线：`localsend/localsend` @ `44f48f1`。本 fork：**https://github.com/Kangmori/localsend**（仅供自用/侧载构建）。
 
 ## 功能一览
 

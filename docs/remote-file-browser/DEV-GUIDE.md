@@ -206,7 +206,27 @@ fvm flutter build apk --release --target-platform android-arm64
 
 ---
 
-## 8. 给接手 AI 的最短上手路径
+## 8. 本 fork 的远端与分支约定
+
+| 远端 | 地址 | 用途 |
+| --- | --- | --- |
+| `origin` | `https://github.com/localsend/localsend.git` | 上游，只读拉取 |
+| `fork` | `https://github.com/Kangmori/localsend.git` | 本 fork（默认分支 `main` = 上游 `44f48f1` + 功能提交） |
+
+```powershell
+# 日常：改完直接提交并推到 fork
+git add -A
+git commit -m "feat(fs): ..."
+git push fork main
+
+# 拉上游新版本（见第 3 节）
+git fetch upstream --tags
+```
+
+> 提交历史只有两个：上游基线 `44f48f1` + 一个功能提交。若要长期维护，
+> 建议后续把「协议层」「应用层」「文档」拆成三个提交，便于 `git cherry-pick` 到新基线上。
+
+## 9. 给接手 AI 的最短上手路径
 
 1. 读 [README.md](README.md) 第 1–6 节（结论、现状、架构、协议、安全、平台差异）；
 2. 读 [api.md](api.md)（端点与错误码）；
