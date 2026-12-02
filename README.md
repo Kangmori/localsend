@@ -61,20 +61,39 @@
 
 ## 构建
 
-环境与踩坑见 [`docs/remote-file-browser/toolchain.md`](docs/remote-file-browser/toolchain.md)（Rust 1.100 / Flutter 3.41.9 via FVM / FRB codegen 2.12.0 / JDK 21 / NDK 28.2）。
+需要 Rust（stable，msvc）、Flutter（用仓库 `.fvmrc` 钉住的版本，经 FVM 安装）、
+`flutter_rust_bridge_codegen`（版本必须等于 `packages/localsend_isolates/rust/Cargo.toml` 里的
+`flutter_rust_bridge = "=2.12.0"`）、JDK 21、Android SDK + NDK（arm64 构建）。
 
 ```powershell
-# Windows
-$env:CL='/utf-8'                      # 中文代码页下规避插件源码 C4819
+# Windows x64（中文代码页下必须带 /utf-8，否则插件源码的 C4819 会被当成错误）
+$env:CL='/utf-8'
 cd app; fvm flutter build windows --release
 
-# Android（仅 arm64-v8a）
-$env:ANDROID_NDK_HOME='<sdk>\ndk\28.2.13676358'
+# Android arm64-v8a
+$env:ANDROID_HOME='<sdk>'
+$env:ANDROID_NDK_HOME='<sdk>\ndk\<version>'
 $env:JAVA_HOME='<jdk21>'
 cd app; fvm flutter build apk --release --target-platform android-arm64
 ```
 
-首次构建 Windows 前需生成 `app/windows/localsend_msix_helper.msix`（命令见 toolchain.md §5）。
+浅克隆里没有 `app/windows/localsend_msix_helper.msix`（发布流水线产物），首次构建 Windows 前用
+Windows SDK 生成一次：
+
+```powershell
+$sdk='C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64'
+& "$sdk\makepri.exe" new /pr .\support\build\msix\content /cf .\support\build\msix\priconfig.xml /mn .\support\build\msix\content\AppxManifest.xml /of .\support\build\msix\content\resources.pri /o
+& "$sdk\makeappx.exe" pack /o /d .\support\build\msix\content /nv /p .\app\windows\localsend_msix_helper.msix
+```
+
+安装包（Inno Setup，可选）：
+
+```powershell
+# payload = Release 产物 + 图标 + VC 运行库；未签名构建必须加两个 /D 开关
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" `
+  "/DPayloadDir=<payload>" "/DResultDir=<out>" /DSkipSignTool /DSkipMsixHelper `
+  'support\scripts\compile_windows_exe-inno.iss'
+```
 
 ## 验证
 
@@ -92,8 +111,6 @@ fvm flutter test test/unit/fs_share_config_test.dart   # 4 passed
 | [`docs/remote-file-browser/README.md`](docs/remote-file-browser/README.md) | 可行性探究、架构、鉴权模型、平台差异、里程碑 |
 | [`docs/remote-file-browser/api.md`](docs/remote-file-browser/api.md) | `v3/fs` 端点、DTO、错误码、curl 示例 |
 | [`docs/remote-file-browser/DEV-GUIDE.md`](docs/remote-file-browser/DEV-GUIDE.md) | **开发与上游同步指南**：逐文件改动锚点、升级流程、不变量、排障 |
-| [`docs/remote-file-browser/DELIVERY.md`](docs/remote-file-browser/DELIVERY.md) | 各版本交付内容与端到端实测记录 |
-| [`docs/remote-file-browser/toolchain.md`](docs/remote-file-browser/toolchain.md) | 工具链安装、构建坑（C4819 / msix / Gradle 代理 / 签名） |
 | [`docs/remote-file-browser/CHANGES.patch`](docs/remote-file-browser/CHANGES.patch) | 相对上游 `44f48f1` 的源码补丁（`git apply --3way`） |
 | [`docs/remote-file-browser/dart-integration.md`](docs/remote-file-browser/dart-integration.md) | 最初的接线说明（历史资料，已被实现取代） |
 

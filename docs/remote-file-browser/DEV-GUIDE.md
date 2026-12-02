@@ -6,7 +6,6 @@
 >
 > 相关文档：[README.md](README.md)（可行性/架构总述）、[api.md](api.md)（协议）、
 > [dart-integration.md](dart-integration.md)（最初的接线说明，已被实际代码取代）、
-> [DELIVERY.md](DELIVERY.md)（各版本交付内容与实测）、[toolchain.md](toolchain.md)（环境与构建坑）、
 > `CHANGES.patch`（本 fork 相对 `44f48f1` 的源码补丁）。
 
 ---
@@ -103,7 +102,7 @@
 ## 3. 上游发布新版本后怎么跟
 
 ```powershell
-cd D:\AI\AAA\localsend
+# 在仓库根目录执行
 git remote add upstream https://github.com/localsend/localsend.git   # 只需一次
 git fetch upstream --tags
 git switch -c sync/upstream-<版本> upstream/main
@@ -136,14 +135,16 @@ fvm dart format lib
 cd rust; cargo check
 
 # 3) 静态检查
-cd D:\AI\AAA\localsend\app
+cd app
 fvm flutter analyze
 fvm flutter test test/unit/fs_share_config_test.dart
 
-# 4) 打包（命令与坑见 toolchain.md §5）
+# 4) 打包（Windows 需 /utf-8 规避插件源码 C4819；DPAPI/NDK 见下）
 $env:CL='/utf-8'
 fvm flutter build windows --release
 fvm flutter build apk --release --target-platform android-arm64
+```
+> Windows 首次构建前要生成 `app/windows/localsend_msix_helper.msix`，命令见仓库根 `README.md` 的「构建」。
 ```
 
 ---
@@ -188,7 +189,7 @@ fvm flutter build apk --release --target-platform android-arm64
 | FRB 编译 | `cd packages/localsend_isolates/rust && cargo check` | `Finished` |
 | Dart 静态 | `cd app && fvm flutter analyze` | `No issues found!` |
 | Dart 单测 | `fvm flutter test test/unit/fs_share_config_test.dart` | 4 passed |
-| 手工冒烟 | 见 [DELIVERY.md](DELIVERY.md) §4（对打包 EXE 用 mTLS 客户端跑 info/list/download/upload/op） | 状态码与落盘一致 |
+| 手工冒烟 | 启动打包好的 EXE，用 mTLS 客户端（应用自身证书）依次请求 `fs/info` → `fs/list` → `fs/prepare-download` → `fs/download` → `fs/prepare-upload` → `fs/upload` → `fs/op` | 状态码与落盘内容一致；令牌复用返回 403；`../x` 返回 400 |
 
 ---
 
@@ -201,7 +202,7 @@ fvm flutter build apk --release --target-platform android-arm64
 | 接收的文件没进自定义目录 | 目录被删/盘符未挂载 → 现在会自动重建，失败则回退下载目录并记日志 | 看日志 `Destination Directory:` 与「接收历史」里的路径 |
 | Android 共享目录添加不了 | 没给「所有文件访问权限」 | 设置 → 文件共享 → 「去授予」→ 系统设置打开开关 |
 | Windows 构建报 `C4819` | 系统代码页非 UTF-8，插件源码是 UTF-8 | `$env:CL='/utf-8'` 再构建 |
-| Windows 构建报找不到 `localsend_msix_helper.msix` | 浅克隆缺发布产物 | 用 SDK 的 `makepri.exe`/`makeappx.exe` 生成（命令见 toolchain.md §5） |
+| Windows 构建报找不到 `localsend_msix_helper.msix` | 浅克隆缺发布产物 | 用 SDK 的 `makepri.exe`/`makeappx.exe` 生成（命令见仓库根 `README.md`「构建」） |
 | APK 构建 Gradle 下载失败 | JVM 不读环境代理 | `GRADLE_OPTS=-Dhttp(s).proxyHost/Port` + `~/.gradle/gradle.properties` |
 
 ---

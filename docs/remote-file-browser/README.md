@@ -1,8 +1,8 @@
 # 局域网远程文件浏览（类网盘）— 可行性探究与协议扩展设计
 
 > 目标仓库：`https://github.com/localsend/localsend`（浅克隆，commit `44f48f1`）
-> 工作区：`D:\AI\AAA\localsend`
-> **v1 已交付**：Windows x64 EXE + Android arm64 APK，构建与端到端实测记录见 [DELIVERY.md](DELIVERY.md)。
+> 工作区：仓库根目录（示例以仓库内的相对路径表示）
+> **已实现并发布**：Windows x64 安装包 + Android arm64 APK（见仓库 Releases）。
 
 ---
 
@@ -216,10 +216,9 @@ class FavoriteDevice { final String id; final String fingerprint; final String i
 
 ---
 
-## 8. 待完成（Dart 侧 + 构建）
+## 8. 已完成部分与后续可选工作
 
-> ✅ **v1 已完成并交付**：应用层代码、构建与实测全部落地，见 [DELIVERY.md](DELIVERY.md)。
-> 工具链与踩坑见 [toolchain.md](toolchain.md)。
+> ✅ 应用层代码、构建、端到端实测均已完成；功能范围见仓库根 `README.md`。
 >
 > 剩余可选的后续工作：
 > 1. Android 端作为共享方（SAF 目录树枚举，需要新增 Kotlin 通道方法）；
@@ -295,7 +294,7 @@ class FavoriteDevice { final String id; final String fingerprint; final String i
 
 ## 12. 验证清单
 
-> 工具链已安装并通过验证（详见 [toolchain.md](toolchain.md)）：
+> 已验证的基线：
 > `cargo check --features full` ✅、`cargo test --features full` 126/127 ✅
 > （唯一失败项是 Windows 计时精度的历史测试）、`flutter analyze` ✅、FRB codegen ✅。
 >
