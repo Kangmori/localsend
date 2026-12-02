@@ -37,22 +37,24 @@
 5. **Rust 工具链首次安装损坏**：winget 的 `rustup-init` 与手动 `rustup toolchain install` 并发写同一目录，
    导致 `missing manifest in toolchain`。清空 `%USERPROFILE%\.rustup\toolchains\stable-x86_64-pc-windows-msvc` 后重装即好。
 
-## 2. 已持久化的环境变量（用户级）
+## 2. 网络代理（**临时使用，不要持久化**）
+
+直连 `github.com` / `static.rust-lang.org` 可能很慢，构建时**只给当前会话**设代理即可：
 
 ```powershell
-HTTP_PROXY  = http://127.0.0.1:13751
-HTTPS_PROXY = http://127.0.0.1:13751
-ALL_PROXY   = http://127.0.0.1:13751
-NO_PROXY    = localhost,127.0.0.1,::1,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12
+# 仅当前 PowerShell 会话有效
+$env:HTTP_PROXY = 'http://127.0.0.1:13751'
+$env:HTTPS_PROXY = 'http://127.0.0.1:13751'
+$env:NO_PROXY = 'localhost,127.0.0.1,::1'
 ```
 
-```bash
-git config --global http.proxy  http://127.0.0.1:13751
-git config --global https.proxy http://127.0.0.1:13751
-```
-
-> LocalSend 自身测局域网传输时别走代理：`NO_PROXY` 已包含私网段；Rust 客户端本来也 `no_proxy()`
-> （`packages/core/src/http/client/mod.rs:283`），不受影响。
+- **不要**写进用户环境变量（`setx`）或 `git config --global http.proxy`：它会影响之后所有工具，
+  且用户换网络后不会自动失效。本机曾短暂设置过，已在交付后全部还原（用户环境变量、git 全局配置、
+  `~/.gradle/gradle.properties` 均已清除）。
+- Gradle wrapper 下载时 JVM 不读环境变量，需要时用 `GRADLE_OPTS` 临时传：
+  `$env:GRADLE_OPTS='-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=13751 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=13751'`（同样只对当前会话有效）。
+- LocalSend 自身测局域网传输不要走代理：Rust 客户端本来就 `no_proxy()`
+  （`packages/core/src/http/client/mod.rs:283`），不受影响。
 
 ## 3. 验证过的命令与结果
 
@@ -169,7 +171,7 @@ gh release create v1.19.0-fs.1 --repo Kangmori/localsend `
 | --- | --- | --- |
 | `connectivity_plus_plugin.cpp(...): error C2220: 以下警告被视为错误 / warning C4819` | 系统代码页 936，插件源码是 UTF-8 | 构建前 `$env:CL='/utf-8'`（MSBuild 会把它透传给 cl.exe） |
 | `file INSTALL cannot find ".../app/windows/localsend_msix_helper.msix"` | 该 .msix 是发布流水线的构建产物，浅克隆里没有 | 用 Windows SDK 的 `makepri.exe` + `makeappx.exe` 从 `support/build/msix/content` 生成（命令见 [DELIVERY.md](DELIVERY.md#6-复现构建)） |
-| Gradle wrapper 下载失败（`HttpURLConnection` 读超时） | JVM 不读 `HTTP_PROXY` 环境变量 | `GRADLE_OPTS` 传 `-Dhttp(s).proxyHost/Port`，并在 `~/.gradle/gradle.properties` 写 `systemProp.*`（用户级，不入库） |
+| Gradle wrapper 下载失败（`HttpURLConnection` 读超时） | JVM 不读 `HTTP_PROXY` 环境变量 | 当前会话设 `GRADLE_OPTS=-Dhttp(s).proxyHost/Port`（**不要**写 `~/.gradle/gradle.properties`，会让之后所有构建都走代理） |
 | `GRADLE_OPTS` 里写 `-Dhttp.nonProxyHosts=localhost|127.0.0.1` 报「'127.0.0.1' 不是内部或外部命令」 | `|` 被 cmd 当成管道 | 去掉 nonProxyHosts，或改用 `\"` 转义 |
 | `flutter build apk --release` 需要签名 | 仓库 `release` 构建类型强制用 `key.properties` | 生成侧载密钥 `app/android/localsend-sideload.jks` + `key.properties`（两者都在 `.gitignore` 里） |
 | 只想出 arm64 包 | 默认打三种 ABI | `--target-platform android-arm64`（产出的 `libapp.so`/`libflutter.so`/Rust .so 只有 arm64-v8a） |
