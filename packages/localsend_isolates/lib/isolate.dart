@@ -5,6 +5,8 @@ export 'package:localsend_isolates/src/isolate/child/server_isolate.dart'
         HttpServerFileUploadEvent,
         HttpServerFileUploadProgressEvent,
         HttpServerFileUploadResultEvent,
+        HttpServerFsRequestEvent,
+        HttpServerFsRespondTask,
         HttpServerListenerFailedEvent,
         HttpServerPrepareUploadAbortedEvent,
         HttpServerPrepareUploadEvent,

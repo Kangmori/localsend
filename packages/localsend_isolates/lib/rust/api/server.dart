@@ -5,6 +5,7 @@
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+import 'package:localsend_isolates/rust/api/fs.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 
@@ -26,6 +27,11 @@ part 'server.freezed.dart';
 /// [RsServerEvent::Show]). The token guards the endpoint against other clients.
 ///
 /// Events are received by listening to [RsHttpServer::listen].
+///
+/// Passing a `file_browser` with [FileBrowserParams::enabled] serves the remote
+/// file browser endpoints (`/api/localsend/v3/fs/*`), whose requests are
+/// emitted as [RsServerEvent::FsRequest] and must be answered with
+/// [RsHttpServer::respond_fs].
 Future<RsHttpServer> startServer({
   required int port,
   TlsConfig? tls,
@@ -38,6 +44,7 @@ Future<RsHttpServer> startServer({
   required bool verifyChecksums,
   required WebParams web,
   String? showToken,
+  FileBrowserParams? fileBrowser,
 }) => RustLib.instance.api.crateApiServerStartServer(
   port: port,
   tls: tls,
@@ -50,6 +57,7 @@ Future<RsHttpServer> startServer({
   verifyChecksums: verifyChecksums,
   web: web,
   showToken: showToken,
+  fileBrowser: fileBrowser,
 );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsHttpServer>>
@@ -107,6 +115,17 @@ abstract class RsHttpServer implements RustOpaqueInterface {
   /// written file by the server.
   Stream<double> respondFileUpload({required String sessionId, required String fileId, String? path, int? fileDescriptor, required BigInt fileSize});
 
+  /// Answers the pending [RsServerEvent::FsRequest] with the result of the
+  /// operation the application performed.
+  ///
+  /// Fails the request with a 400/403/500 (depending on the answer) when the
+  /// application reports a [localsend::http::dto_fs::FsResponse::Error] or
+  /// [localsend::http::dto_fs::FsResponse::Denied].
+  ///
+  /// Does nothing if the request already ended (e.g. the peer disconnected
+  /// while the application was listing a directory).
+  Future<void> respondFs({required String requestId, required FsResponse response});
+
   /// Answers the pending [RsServerEvent::WebPrepareDownload] event.
   ///
   /// Passing `true` accepts the download request, `false` declines it.
@@ -117,6 +136,14 @@ abstract class RsHttpServer implements RustOpaqueInterface {
   /// Passing the accepted file IDs (a subset of the offered files) accepts the request.
   /// Passing `None` declines the request.
   Future<void> respondPrepareUpload({List<String>? acceptedFileIds});
+
+  /// Turns the remote file browser endpoints on (`Some`) or off (`None`)
+  /// while the server runs, e.g. when the user changes the setting.
+  ///
+  /// [start_server]'s `file_browser` parameter already sets the initial
+  /// state; use this to change it without restarting the server (a restart
+  /// would drop running transfers).
+  Future<void> setFileBrowser({FileBrowserParams? params});
 
   /// Stops the server.
   /// Returns after the listeners are closed, so the port can be bound again.
@@ -255,6 +282,29 @@ sealed class RsServerEvent with _$RsServerEvent {
     /// Command-line arguments forwarded by the other application instance.
     required List<String> args,
   }) = RsServerEvent_Show;
+
+  /// A request of the remote file browser that the application must resolve.
+  ///
+  /// Must be answered with [RsHttpServer::respond_fs]. Dropping the answer
+  /// fails the request with a 500.
+  ///
+  /// Only emitted while the application keeps the file browser enabled, see
+  /// [start_server]'s `file_browser` parameter.
+  const factory RsServerEvent.fsRequest({
+    /// Identifier used to answer the request.
+    required String requestId,
+
+    /// The IP address of the peer.
+    required String ip,
+
+    /// The fingerprint of the peer's client certificate, verified during
+    /// the mTLS handshake. The application decides whether this identity
+    /// may browse its shared roots.
+    String? senderFingerprint,
+
+    /// What the peer asks for.
+    required FsRequestPayload request,
+  }) = RsServerEvent_FsRequest;
 
   /// The listening socket failed permanently, e.g. because the OS
   /// invalidated it while the application was suspended (iOS reclaims the

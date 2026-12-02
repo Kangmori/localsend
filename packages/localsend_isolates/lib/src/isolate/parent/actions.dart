@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
+import 'package:localsend_isolates/rust/api/fs.dart' show FileBrowserParams, FsResponse;
 import 'package:localsend_isolates/rust/api/server.dart' show WebParams;
 import 'package:localsend_isolates/src/isolate/child/discovery_isolate.dart';
 import 'package:localsend_isolates/src/isolate/child/server_isolate.dart';
@@ -364,11 +365,15 @@ class IsolateHttpServerStartAction extends ReduxActionWithResult<IsolateControll
   /// application instance request this one to show itself. `null` disables it.
   final String? showToken;
 
+  /// Enables the remote file browser endpoints (`/api/localsend/v3/fs/*`).
+  final FileBrowserParams? fileBrowser;
+
   IsolateHttpServerStartAction({
     required this.pin,
     required this.verifyChecksums,
     required this.web,
     required this.showToken,
+    required this.fileBrowser,
   });
 
   @override
@@ -386,6 +391,7 @@ class IsolateHttpServerStartAction extends ReduxActionWithResult<IsolateControll
           verifyChecksums: verifyChecksums,
           web: web,
           showToken: showToken,
+          fileBrowser: fileBrowser,
         ),
       ),
     );
@@ -560,8 +566,7 @@ class IsolateHttpServerFileDownloadTargetAction extends ReduxAction<IsolateContr
 /// response for this file.
 /// Does nothing if the download was already answered with a
 /// [IsolateHttpServerFileDownloadTargetAction].
-class IsolateHttpServerFailFileDownloadAction extends ReduxAction<IsolateController, ParentIsolateState> {
-  final String sessionId;
+class IsolateHttpServerFailFileDownloadAction extends ReduxAction<IsolateController, ParentIsolateState> {  final String sessionId;
   final String fileId;
 
   IsolateHttpServerFailFileDownloadAction({
@@ -583,6 +588,43 @@ class IsolateHttpServerFailFileDownloadAction extends ReduxAction<IsolateControl
           data: HttpServerFailFileDownloadTask(
             sessionId: sessionId,
             fileId: fileId,
+          ),
+        ),
+      ),
+    );
+
+    return state;
+  }
+}
+
+/// Answers a pending [HttpServerFsRequestEvent] (remote file browser) with the
+/// result of the operation the application performed.
+///
+/// Does nothing if the request already ended, e.g. because the peer
+/// disconnected while the request was being handled.
+class IsolateHttpServerFsRespondAction extends ReduxAction<IsolateController, ParentIsolateState> {
+  final String requestId;
+  final FsResponse response;
+
+  IsolateHttpServerFsRespondAction({
+    required this.requestId,
+    required this.response,
+  });
+
+  @override
+  ParentIsolateState reduce() {
+    final connection = state.httpServer;
+    if (connection == null) {
+      throw StateError('httpServer is not initialized');
+    }
+
+    connection.sendToIsolate(
+      SendToIsolateData(
+        syncState: null,
+        data: IsolateTask(
+          data: HttpServerFsRespondTask(
+            requestId: requestId,
+            response: response,
           ),
         ),
       ),

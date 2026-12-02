@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -76,7 +77,7 @@ class ReceiveController {
     }
 
     final settings = server.ref.read(settingsProvider);
-    final destinationDir = settings.destination ?? await getDefaultDestinationDirectory();
+    final destinationDir = await _resolveDestinationDirectory(settings.destination);
     final cacheDir = await getCacheDirectory();
     final sessionId = event.sessionId;
     final files = {
@@ -625,6 +626,36 @@ class ReceiveController {
 
     server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(config: null));
     closeSession();
+  }
+
+  /// The directory received files are written to.
+  ///
+  /// A configured directory is recreated when it disappeared (e.g. the folder
+  /// was deleted or its drive is not mounted). If that fails, the default
+  /// download directory is used instead of failing the transfer, and the reason
+  /// is logged.
+  Future<String> _resolveDestinationDirectory(String? configured) async {
+    final fallback = await getDefaultDestinationDirectory();
+    if (configured == null || configured.isEmpty) {
+      return fallback;
+    }
+
+    // Android picks a SAF tree; its availability is checked by the platform.
+    if (configured.startsWith('content://')) {
+      return configured;
+    }
+
+    try {
+      final directory = Directory(configured);
+      if (!await directory.exists()) {
+        _logger.info('The configured destination "$configured" does not exist, creating it');
+        await directory.create(recursive: true);
+      }
+      return directory.path;
+    } catch (e) {
+      _logger.warning('The configured destination "$configured" is unusable, falling back to $fallback', e);
+      return fallback;
+    }
   }
 
   /// Updates the destination directory for the current session.

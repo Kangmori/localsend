@@ -1,5 +1,7 @@
+use crate::api::fs::FileBrowserParams;
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
+use localsend::http::dto_fs::{FsRequestPayload, FsResponse};
 pub use localsend::http::dto_v2::RegisterDtoV2;
 use localsend::http::server::ServerConfigV2;
 pub use localsend::http::server::TlsConfig;
@@ -101,6 +103,29 @@ pub enum RsServerEvent {
         args: Vec<String>,
     },
 
+    /// A request of the remote file browser that the application must resolve.
+    ///
+    /// Must be answered with [RsHttpServer::respond_fs]. Dropping the answer
+    /// fails the request with a 500.
+    ///
+    /// Only emitted while the application keeps the file browser enabled, see
+    /// [start_server]'s `file_browser` parameter.
+    FsRequest {
+        /// Identifier used to answer the request.
+        request_id: String,
+
+        /// The IP address of the peer.
+        ip: String,
+
+        /// The fingerprint of the peer's client certificate, verified during
+        /// the mTLS handshake. The application decides whether this identity
+        /// may browse its shared roots.
+        sender_fingerprint: Option<String>,
+
+        /// What the peer asks for.
+        request: FsRequestPayload,
+    },
+
     /// The listening socket failed permanently, e.g. because the OS
     /// invalidated it while the application was suspended (iOS reclaims the
     /// sockets of suspended apps). The server has stopped itself; the
@@ -120,6 +145,9 @@ pub struct RsHttpServer {
     pending_download_decisions: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     pending_downloads: Mutex<HashMap<(String, String), oneshot::Sender<FileContent>>>,
     internal_event_rx: Mutex<Option<mpsc::Receiver<InternalEvent>>>,
+
+    /// Answers of file browser requests, keyed by request ID.
+    pending_fs: Mutex<HashMap<String, oneshot::Sender<FsResponse>>>,
 }
 
 /// The stoppable part of a running server, shared between [RsHttpServer] and
@@ -201,6 +229,11 @@ pub enum WebMode {
 /// [RsServerEvent::Show]). The token guards the endpoint against other clients.
 ///
 /// Events are received by listening to [RsHttpServer::listen].
+///
+/// Passing a `file_browser` with [FileBrowserParams::enabled] serves the remote
+/// file browser endpoints (`/api/localsend/v3/fs/*`), whose requests are
+/// emitted as [RsServerEvent::FsRequest] and must be answered with
+/// [RsHttpServer::respond_fs].
 pub async fn start_server(
     port: u16,
     tls: Option<TlsConfig>,
@@ -213,6 +246,7 @@ pub async fn start_server(
     verify_checksums: bool,
     web: WebParams,
     show_token: Option<String>,
+    file_browser: Option<FileBrowserParams>,
 ) -> anyhow::Result<RsHttpServer> {
     // Stop a server left over from before a hot restart (its Dart owner died
     // without calling stop)
@@ -282,6 +316,15 @@ pub async fn start_server(
     });
     *running_server = Some(instance.clone());
 
+    // Enabled after the server was stored, so a request cannot arrive before
+    // the application can answer it.
+    if let Some(config) = file_browser.as_ref().and_then(FileBrowserParams::to_core) {
+        // Failing here means the server runs without the v2 endpoints, which
+        // the file browser needs for its event channel; the warning inside
+        // `set_file_browser` says so.
+        let _ = instance.handle.set_file_browser(Some(config));
+    }
+
     Ok(RsHttpServer {
         instance,
         event_rx: Mutex::new(Some(event_rx)),
@@ -291,6 +334,7 @@ pub async fn start_server(
         pending_download_decisions: Mutex::new(HashMap::new()),
         pending_downloads: Mutex::new(HashMap::new()),
         internal_event_rx: Mutex::new(internal_event_rx),
+        pending_fs: Mutex::new(HashMap::new()),
     })
 }
 
@@ -432,6 +476,25 @@ impl RsHttpServer {
                     session_id,
                 })
                 .is_ok(),
+            ServerEventV2::FsRequest {
+                request_id,
+                ip,
+                sender_fingerprint,
+                request,
+                response_tx,
+            } => {
+                self.pending_fs
+                    .lock()
+                    .await
+                    .insert(request_id.clone(), response_tx);
+                sink.add(RsServerEvent::FsRequest {
+                    request_id,
+                    ip: ip.to_string(),
+                    sender_fingerprint,
+                    request,
+                })
+                .is_ok()
+            }
             ServerEventV2::ListenerFailed { error } => {
                 sink.add(RsServerEvent::ListenerFailed { error }).is_ok()
             }
@@ -658,6 +721,34 @@ impl RsHttpServer {
             .lock()
             .await
             .remove(&(session_id, file_id));
+    }
+
+    /// Answers the pending [RsServerEvent::FsRequest] with the result of the
+    /// operation the application performed.
+    ///
+    /// Fails the request with a 400/403/500 (depending on the answer) when the
+    /// application reports a [localsend::http::dto_fs::FsResponse::Error] or
+    /// [localsend::http::dto_fs::FsResponse::Denied].
+    ///
+    /// Does nothing if the request already ended (e.g. the peer disconnected
+    /// while the application was listing a directory).
+    pub async fn respond_fs(&self, request_id: String, response: FsResponse) {
+        let Some(response_tx) = self.pending_fs.lock().await.remove(&request_id) else {
+            return;
+        };
+
+        let _ = response_tx.send(response);
+    }
+
+    /// Turns the remote file browser endpoints on (`Some`) or off (`None`)
+    /// while the server runs, e.g. when the user changes the setting.
+    ///
+    /// [start_server]'s `file_browser` parameter already sets the initial
+    /// state; use this to change it without restarting the server (a restart
+    /// would drop running transfers).
+    pub async fn set_file_browser(&self, params: Option<FileBrowserParams>) {
+        let config = params.as_ref().and_then(FileBrowserParams::to_core);
+        let _ = self.instance.handle.set_file_browser(config);
     }
 
     /// Cancels the active upload session, e.g. because the user aborted the

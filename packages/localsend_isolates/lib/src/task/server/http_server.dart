@@ -1,3 +1,4 @@
+import 'package:localsend_isolates/rust/api/fs.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -25,6 +26,7 @@ class HttpServerService {
     required bool verifyChecksums,
     required WebParams web,
     required String? showToken,
+    required FileBrowserParams? fileBrowser,
   }) async {
     if (_server != null) {
       throw StateError('Server already running');
@@ -42,6 +44,7 @@ class HttpServerService {
       verifyChecksums: verifyChecksums,
       web: web,
       showToken: showToken,
+      fileBrowser: fileBrowser,
     );
     _server = server;
     return server.listen();
@@ -120,6 +123,21 @@ class HttpServerService {
   /// Does nothing if the download was already answered via [respondFileDownload].
   Future<void> failFileDownload({required String sessionId, required String fileId}) async {
     await _requireServer().failFileDownload(sessionId: sessionId, fileId: fileId);
+  }
+
+  /// Answers a pending remote file browser request (list, stat, read, ...).
+  ///
+  /// Does nothing if the request already ended, e.g. because the peer
+  /// disconnected while the request was being handled.
+  Future<void> respondFs({required String requestId, required FsResponse response}) async {
+    await _requireServer().respondFs(requestId: requestId, response: response);
+  }
+
+  /// Turns the remote file browser endpoints on or off while the server runs.
+  ///
+  /// Passing `null` disables them. [start] already sets the initial state.
+  Future<void> setFileBrowser({FileBrowserParams? params}) async {
+    await _requireServer().setFileBrowser(params: params);
   }
 
   /// Stops the server. The event stream returned by [start] will end.

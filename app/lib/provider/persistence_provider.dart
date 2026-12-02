@@ -58,6 +58,9 @@ const _receiveHistory = 'ls_receive_history';
 // Favorites
 const _favorites = 'ls_favorites';
 
+// Remote file browser (shared directories of this device)
+const _fsShare = 'ls_fs_share';
+
 // App Window Offset and Size info
 const _windowOffsetX = 'ls_window_offset_x';
 const _windowOffsetY = 'ls_window_offset_y';
@@ -273,6 +276,19 @@ class PersistenceService {
   Future<void> setFavorites(List<FavoriteDevice> entries) async {
     final favoritesRaw = entries.map((entry) => jsonEncode(entry.toJson())).toList();
     await _prefs.setStringList(_favorites, favoritesRaw);
+  }
+
+  /// The raw JSON of the remote file browser configuration, `null` when unset.
+  String? getFsShareRaw() {
+    return _prefs.getString(_fsShare);
+  }
+
+  Future<void> setFsShareRaw(String? raw) async {
+    if (raw == null) {
+      await _prefs.remove(_fsShare);
+    } else {
+      await _prefs.setString(_fsShare, raw);
+    }
   }
 
   String getShowToken() {

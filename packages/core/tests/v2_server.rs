@@ -118,6 +118,8 @@ async fn start_test_server_with_verification(
                     }
                     ServerEventV2::PrepareUploadAborted { .. } => {}
                     ServerEventV2::CancelReceived { .. } => {}
+                    // The file browser is not enabled in these tests.
+                    ServerEventV2::FsRequest { response_tx, .. } => drop(response_tx),
                     ServerEventV2::ListenerFailed { .. } => {}
                 }
             }

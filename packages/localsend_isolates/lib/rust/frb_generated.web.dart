@@ -14,6 +14,7 @@ import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/crypto.dart';
 import 'package:localsend_isolates/rust/api/discovery.dart';
 import 'package:localsend_isolates/rust/api/filename.dart';
+import 'package:localsend_isolates/rust/api/fs.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/logging.dart';
 import 'package:localsend_isolates/rust/api/metadata.dart';
@@ -59,6 +60,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsDiscoveryPtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsFsClientPtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient;
+
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsHttpClientPtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient;
 
@@ -96,6 +100,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsDiscovery dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(dynamic raw);
 
   @protected
+  RsFsClient dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(dynamic raw);
+
+  @protected
   RsHttpClient dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(dynamic raw);
 
   @protected
@@ -127,6 +134,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsDiscovery dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(dynamic raw);
+
+  @protected
+  RsFsClient dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(dynamic raw);
 
   @protected
   RsHttpClient dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(dynamic raw);
@@ -177,6 +187,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsDiscovery dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(dynamic raw);
 
   @protected
+  RsFsClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(dynamic raw);
+
+  @protected
   RsHttpClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(dynamic raw);
 
   @protected
@@ -198,6 +211,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<RsDiscoveryEvent> dco_decode_StreamSink_rs_discovery_event_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<RsFsDownloadEvent> dco_decode_StreamSink_rs_fs_download_event_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<RsFsUploadEvent> dco_decode_StreamSink_rs_fs_upload_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<RsHashFileEvent> dco_decode_StreamSink_rs_hash_file_event_Sse(dynamic raw);
@@ -244,10 +263,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExpectingPublicKey dco_decode_box_autoadd_expecting_public_key(dynamic raw);
 
   @protected
+  FileBrowserParams dco_decode_box_autoadd_file_browser_params(dynamic raw);
+
+  @protected
   FileDto dco_decode_box_autoadd_file_dto(dynamic raw);
 
   @protected
   FileMetadata dco_decode_box_autoadd_file_metadata(dynamic raw);
+
+  @protected
+  FsContentSource dco_decode_box_autoadd_fs_content_source(dynamic raw);
+
+  @protected
+  FsDownloadRequest dco_decode_box_autoadd_fs_download_request(dynamic raw);
+
+  @protected
+  FsDownloadTicket dco_decode_box_autoadd_fs_download_ticket(dynamic raw);
+
+  @protected
+  FsEntry dco_decode_box_autoadd_fs_entry(dynamic raw);
+
+  @protected
+  FsError dco_decode_box_autoadd_fs_error(dynamic raw);
+
+  @protected
+  FsInfoResponse dco_decode_box_autoadd_fs_info_response(dynamic raw);
+
+  @protected
+  FsListRequest dco_decode_box_autoadd_fs_list_request(dynamic raw);
+
+  @protected
+  FsListResponse dco_decode_box_autoadd_fs_list_response(dynamic raw);
+
+  @protected
+  FsOpRequest dco_decode_box_autoadd_fs_op_request(dynamic raw);
+
+  @protected
+  FsRequestPayload dco_decode_box_autoadd_fs_request_payload(dynamic raw);
+
+  @protected
+  FsResponse dco_decode_box_autoadd_fs_response(dynamic raw);
+
+  @protected
+  FsStatRequest dco_decode_box_autoadd_fs_stat_request(dynamic raw);
+
+  @protected
+  FsStatResponse dco_decode_box_autoadd_fs_stat_response(dynamic raw);
+
+  @protected
+  FsUploadRequest dco_decode_box_autoadd_fs_upload_request(dynamic raw);
+
+  @protected
+  FsUploadTarget dco_decode_box_autoadd_fs_upload_target(dynamic raw);
+
+  @protected
+  FsUploadTicket dco_decode_box_autoadd_fs_upload_ticket(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
@@ -275,6 +345,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsDiscoveredDevice dco_decode_box_autoadd_rs_discovered_device(dynamic raw);
+
+  @protected
+  RsFsClientError dco_decode_box_autoadd_rs_fs_client_error(dynamic raw);
 
   @protected
   RsHttpClientError dco_decode_box_autoadd_rs_http_client_error(dynamic raw);
@@ -316,10 +389,73 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FileBrowserParams dco_decode_file_browser_params(dynamic raw);
+
+  @protected
   FileDto dco_decode_file_dto(dynamic raw);
 
   @protected
   FileMetadata dco_decode_file_metadata(dynamic raw);
+
+  @protected
+  FsContentSource dco_decode_fs_content_source(dynamic raw);
+
+  @protected
+  FsDownloadRequest dco_decode_fs_download_request(dynamic raw);
+
+  @protected
+  FsDownloadTicket dco_decode_fs_download_ticket(dynamic raw);
+
+  @protected
+  FsEntry dco_decode_fs_entry(dynamic raw);
+
+  @protected
+  FsEntryKind dco_decode_fs_entry_kind(dynamic raw);
+
+  @protected
+  FsError dco_decode_fs_error(dynamic raw);
+
+  @protected
+  FsInfoResponse dco_decode_fs_info_response(dynamic raw);
+
+  @protected
+  FsListRequest dco_decode_fs_list_request(dynamic raw);
+
+  @protected
+  FsListResponse dco_decode_fs_list_response(dynamic raw);
+
+  @protected
+  FsOpRequest dco_decode_fs_op_request(dynamic raw);
+
+  @protected
+  FsRequestPayload dco_decode_fs_request_payload(dynamic raw);
+
+  @protected
+  FsResponse dco_decode_fs_response(dynamic raw);
+
+  @protected
+  FsRoot dco_decode_fs_root(dynamic raw);
+
+  @protected
+  FsRootKind dco_decode_fs_root_kind(dynamic raw);
+
+  @protected
+  FsSort dco_decode_fs_sort(dynamic raw);
+
+  @protected
+  FsStatRequest dco_decode_fs_stat_request(dynamic raw);
+
+  @protected
+  FsStatResponse dco_decode_fs_stat_response(dynamic raw);
+
+  @protected
+  FsUploadRequest dco_decode_fs_upload_request(dynamic raw);
+
+  @protected
+  FsUploadTarget dco_decode_fs_upload_target(dynamic raw);
+
+  @protected
+  FsUploadTicket dco_decode_fs_upload_ticket(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -338,6 +474,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FileDto> dco_decode_list_file_dto(dynamic raw);
+
+  @protected
+  List<FsEntry> dco_decode_list_fs_entry(dynamic raw);
+
+  @protected
+  List<FsRoot> dco_decode_list_fs_root(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
@@ -377,7 +519,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExpectingPublicKey? dco_decode_opt_box_autoadd_expecting_public_key(dynamic raw);
 
   @protected
+  FileBrowserParams? dco_decode_opt_box_autoadd_file_browser_params(dynamic raw);
+
+  @protected
   FileMetadata? dco_decode_opt_box_autoadd_file_metadata(dynamic raw);
+
+  @protected
+  FsEntry? dco_decode_opt_box_autoadd_fs_entry(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
@@ -459,6 +607,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsDiscoveryEvent dco_decode_rs_discovery_event(dynamic raw);
+
+  @protected
+  RsFsClientError dco_decode_rs_fs_client_error(dynamic raw);
+
+  @protected
+  RsFsDownloadEvent dco_decode_rs_fs_download_event(dynamic raw);
+
+  @protected
+  RsFsUploadEvent dco_decode_rs_fs_upload_event(dynamic raw);
 
   @protected
   RsHashFileEvent dco_decode_rs_hash_file_event(dynamic raw);
@@ -578,6 +735,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsDiscovery sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(SseDeserializer deserializer);
 
   @protected
+  RsFsClient sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(SseDeserializer deserializer);
+
+  @protected
   RsHttpClient sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(SseDeserializer deserializer);
 
   @protected
@@ -619,6 +779,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsDiscovery sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(SseDeserializer deserializer);
+
+  @protected
+  RsFsClient sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(SseDeserializer deserializer);
 
   @protected
   RsHttpClient sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(SseDeserializer deserializer);
@@ -665,6 +828,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsDiscovery sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(SseDeserializer deserializer);
 
   @protected
+  RsFsClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(SseDeserializer deserializer);
+
+  @protected
   RsHttpClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(SseDeserializer deserializer);
 
   @protected
@@ -686,6 +852,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<RsDiscoveryEvent> sse_decode_StreamSink_rs_discovery_event_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<RsFsDownloadEvent> sse_decode_StreamSink_rs_fs_download_event_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<RsFsUploadEvent> sse_decode_StreamSink_rs_fs_upload_event_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<RsHashFileEvent> sse_decode_StreamSink_rs_hash_file_event_Sse(SseDeserializer deserializer);
@@ -732,10 +904,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExpectingPublicKey sse_decode_box_autoadd_expecting_public_key(SseDeserializer deserializer);
 
   @protected
+  FileBrowserParams sse_decode_box_autoadd_file_browser_params(SseDeserializer deserializer);
+
+  @protected
   FileDto sse_decode_box_autoadd_file_dto(SseDeserializer deserializer);
 
   @protected
   FileMetadata sse_decode_box_autoadd_file_metadata(SseDeserializer deserializer);
+
+  @protected
+  FsContentSource sse_decode_box_autoadd_fs_content_source(SseDeserializer deserializer);
+
+  @protected
+  FsDownloadRequest sse_decode_box_autoadd_fs_download_request(SseDeserializer deserializer);
+
+  @protected
+  FsDownloadTicket sse_decode_box_autoadd_fs_download_ticket(SseDeserializer deserializer);
+
+  @protected
+  FsEntry sse_decode_box_autoadd_fs_entry(SseDeserializer deserializer);
+
+  @protected
+  FsError sse_decode_box_autoadd_fs_error(SseDeserializer deserializer);
+
+  @protected
+  FsInfoResponse sse_decode_box_autoadd_fs_info_response(SseDeserializer deserializer);
+
+  @protected
+  FsListRequest sse_decode_box_autoadd_fs_list_request(SseDeserializer deserializer);
+
+  @protected
+  FsListResponse sse_decode_box_autoadd_fs_list_response(SseDeserializer deserializer);
+
+  @protected
+  FsOpRequest sse_decode_box_autoadd_fs_op_request(SseDeserializer deserializer);
+
+  @protected
+  FsRequestPayload sse_decode_box_autoadd_fs_request_payload(SseDeserializer deserializer);
+
+  @protected
+  FsResponse sse_decode_box_autoadd_fs_response(SseDeserializer deserializer);
+
+  @protected
+  FsStatRequest sse_decode_box_autoadd_fs_stat_request(SseDeserializer deserializer);
+
+  @protected
+  FsStatResponse sse_decode_box_autoadd_fs_stat_response(SseDeserializer deserializer);
+
+  @protected
+  FsUploadRequest sse_decode_box_autoadd_fs_upload_request(SseDeserializer deserializer);
+
+  @protected
+  FsUploadTarget sse_decode_box_autoadd_fs_upload_target(SseDeserializer deserializer);
+
+  @protected
+  FsUploadTicket sse_decode_box_autoadd_fs_upload_ticket(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
@@ -763,6 +986,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsDiscoveredDevice sse_decode_box_autoadd_rs_discovered_device(SseDeserializer deserializer);
+
+  @protected
+  RsFsClientError sse_decode_box_autoadd_rs_fs_client_error(SseDeserializer deserializer);
 
   @protected
   RsHttpClientError sse_decode_box_autoadd_rs_http_client_error(SseDeserializer deserializer);
@@ -804,10 +1030,73 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FileBrowserParams sse_decode_file_browser_params(SseDeserializer deserializer);
+
+  @protected
   FileDto sse_decode_file_dto(SseDeserializer deserializer);
 
   @protected
   FileMetadata sse_decode_file_metadata(SseDeserializer deserializer);
+
+  @protected
+  FsContentSource sse_decode_fs_content_source(SseDeserializer deserializer);
+
+  @protected
+  FsDownloadRequest sse_decode_fs_download_request(SseDeserializer deserializer);
+
+  @protected
+  FsDownloadTicket sse_decode_fs_download_ticket(SseDeserializer deserializer);
+
+  @protected
+  FsEntry sse_decode_fs_entry(SseDeserializer deserializer);
+
+  @protected
+  FsEntryKind sse_decode_fs_entry_kind(SseDeserializer deserializer);
+
+  @protected
+  FsError sse_decode_fs_error(SseDeserializer deserializer);
+
+  @protected
+  FsInfoResponse sse_decode_fs_info_response(SseDeserializer deserializer);
+
+  @protected
+  FsListRequest sse_decode_fs_list_request(SseDeserializer deserializer);
+
+  @protected
+  FsListResponse sse_decode_fs_list_response(SseDeserializer deserializer);
+
+  @protected
+  FsOpRequest sse_decode_fs_op_request(SseDeserializer deserializer);
+
+  @protected
+  FsRequestPayload sse_decode_fs_request_payload(SseDeserializer deserializer);
+
+  @protected
+  FsResponse sse_decode_fs_response(SseDeserializer deserializer);
+
+  @protected
+  FsRoot sse_decode_fs_root(SseDeserializer deserializer);
+
+  @protected
+  FsRootKind sse_decode_fs_root_kind(SseDeserializer deserializer);
+
+  @protected
+  FsSort sse_decode_fs_sort(SseDeserializer deserializer);
+
+  @protected
+  FsStatRequest sse_decode_fs_stat_request(SseDeserializer deserializer);
+
+  @protected
+  FsStatResponse sse_decode_fs_stat_response(SseDeserializer deserializer);
+
+  @protected
+  FsUploadRequest sse_decode_fs_upload_request(SseDeserializer deserializer);
+
+  @protected
+  FsUploadTarget sse_decode_fs_upload_target(SseDeserializer deserializer);
+
+  @protected
+  FsUploadTicket sse_decode_fs_upload_ticket(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -826,6 +1115,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FileDto> sse_decode_list_file_dto(SseDeserializer deserializer);
+
+  @protected
+  List<FsEntry> sse_decode_list_fs_entry(SseDeserializer deserializer);
+
+  @protected
+  List<FsRoot> sse_decode_list_fs_root(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -867,7 +1162,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExpectingPublicKey? sse_decode_opt_box_autoadd_expecting_public_key(SseDeserializer deserializer);
 
   @protected
+  FileBrowserParams? sse_decode_opt_box_autoadd_file_browser_params(SseDeserializer deserializer);
+
+  @protected
   FileMetadata? sse_decode_opt_box_autoadd_file_metadata(SseDeserializer deserializer);
+
+  @protected
+  FsEntry? sse_decode_opt_box_autoadd_fs_entry(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
@@ -949,6 +1250,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsDiscoveryEvent sse_decode_rs_discovery_event(SseDeserializer deserializer);
+
+  @protected
+  RsFsClientError sse_decode_rs_fs_client_error(SseDeserializer deserializer);
+
+  @protected
+  RsFsDownloadEvent sse_decode_rs_fs_download_event(SseDeserializer deserializer);
+
+  @protected
+  RsFsUploadEvent sse_decode_rs_fs_upload_event(SseDeserializer deserializer);
 
   @protected
   RsHashFileEvent sse_decode_rs_hash_file_event(SseDeserializer deserializer);
@@ -1080,6 +1390,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(RsDiscovery self, SseSerializer serializer);
 
   @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(RsFsClient self, SseSerializer serializer);
+
+  @protected
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(RsHttpClient self, SseSerializer serializer);
 
   @protected
@@ -1132,6 +1445,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(RsDiscovery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(RsFsClient self, SseSerializer serializer);
 
   @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(RsHttpClient self, SseSerializer serializer);
@@ -1198,6 +1514,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(RsDiscovery self, SseSerializer serializer);
 
   @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(RsFsClient self, SseSerializer serializer);
+
+  @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(RsHttpClient self, SseSerializer serializer);
 
   @protected
@@ -1220,6 +1539,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_StreamSink_rs_discovery_event_Sse(RustStreamSink<RsDiscoveryEvent> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_rs_fs_download_event_Sse(RustStreamSink<RsFsDownloadEvent> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_rs_fs_upload_event_Sse(RustStreamSink<RsFsUploadEvent> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_rs_hash_file_event_Sse(RustStreamSink<RsHashFileEvent> self, SseSerializer serializer);
@@ -1267,10 +1592,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_expecting_public_key(ExpectingPublicKey self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_file_browser_params(FileBrowserParams self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_file_dto(FileDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_file_metadata(FileMetadata self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_content_source(FsContentSource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_download_request(FsDownloadRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_download_ticket(FsDownloadTicket self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_entry(FsEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_error(FsError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_info_response(FsInfoResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_list_request(FsListRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_list_response(FsListResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_op_request(FsOpRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_request_payload(FsRequestPayload self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_response(FsResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_stat_request(FsStatRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_stat_response(FsStatResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_upload_request(FsUploadRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_upload_target(FsUploadTarget self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_fs_upload_ticket(FsUploadTicket self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
@@ -1298,6 +1674,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_rs_discovered_device(RsDiscoveredDevice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_fs_client_error(RsFsClientError self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_rs_http_client_error(RsHttpClientError self, SseSerializer serializer);
@@ -1339,10 +1718,73 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_file_browser_params(FileBrowserParams self, SseSerializer serializer);
+
+  @protected
   void sse_encode_file_dto(FileDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_file_metadata(FileMetadata self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_content_source(FsContentSource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_download_request(FsDownloadRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_download_ticket(FsDownloadTicket self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_entry(FsEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_entry_kind(FsEntryKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_error(FsError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_info_response(FsInfoResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_list_request(FsListRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_list_response(FsListResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_op_request(FsOpRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_request_payload(FsRequestPayload self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_response(FsResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_root(FsRoot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_root_kind(FsRootKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_sort(FsSort self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_stat_request(FsStatRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_stat_response(FsStatResponse self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_upload_request(FsUploadRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_upload_target(FsUploadTarget self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fs_upload_ticket(FsUploadTicket self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -1361,6 +1803,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_file_dto(List<FileDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_fs_entry(List<FsEntry> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_fs_root(List<FsRoot> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
@@ -1402,7 +1850,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_expecting_public_key(ExpectingPublicKey? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_file_browser_params(FileBrowserParams? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_file_metadata(FileMetadata? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_fs_entry(FsEntry? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
@@ -1485,6 +1939,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_rs_discovery_event(RsDiscoveryEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_fs_client_error(RsFsClientError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_fs_download_event(RsFsDownloadEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_fs_upload_event(RsFsUploadEvent self, SseSerializer serializer);
 
   @protected
   void sse_encode_rs_hash_file_event(RsHashFileEvent self, SseSerializer serializer);
@@ -1621,6 +2084,12 @@ class RustLibWire implements BaseWire {
   void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(int ptr) =>
       wasmModule.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(ptr);
 
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(int ptr) =>
+      wasmModule.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(ptr);
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(int ptr) =>
+      wasmModule.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(ptr);
+
   void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(int ptr) =>
       wasmModule.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(ptr);
 
@@ -1675,6 +2144,10 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
   external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(int ptr);
 
   external void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(int ptr);
+
+  external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(int ptr);
+
+  external void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsFsClient(int ptr);
 
   external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient(int ptr);
 

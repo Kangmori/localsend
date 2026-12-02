@@ -1,4 +1,5 @@
 import 'package:localsend_app/provider/security_provider.dart';
+import 'package:localsend_isolates/rust/api/fs.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -37,6 +38,16 @@ class HttpClientCollection {
       version: LsHttpClientVersion.v2,
       expectedFingerprint: fingerprint,
     );
+  }
+
+  /// A client for the remote file browser of the device with the given
+  /// certificate [fingerprint].
+  ///
+  /// A connect timeout is passed because the peer may be unreachable (a stale
+  /// favorite, a device that left the network) and the browser UI must not
+  /// wait forever.
+  RsFsClient fsClientTo(String fingerprint) {
+    return createFsClient(privateKey: _privateKey, cert: _certificate, expectedFingerprint: fingerprint, timeoutMs: 15000);
   }
 }
 

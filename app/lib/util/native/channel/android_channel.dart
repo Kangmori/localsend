@@ -53,6 +53,38 @@ Future<bool> getSystemAnimationsStatusAndroid() async {
   return await _methodChannel.invokeMethod('isAnimationsEnabled') ?? true;
 }
 
+/// Whether the app currently holds "all files access" (MANAGE_EXTERNAL_STORAGE).
+///
+/// Only that special permission lets the remote file browser share arbitrary
+/// directories of the shared storage.
+Future<bool> hasAllFilesAccessAndroid() async {
+  try {
+    return await _methodChannel.invokeMethod<bool>('hasAllFilesAccess') ?? false;
+  } catch (e) {
+    _logger.warning('Could not query all files access', e);
+    return false;
+  }
+}
+
+/// Opens the system screen where the user grants "all files access".
+Future<void> requestAllFilesAccessAndroid() async {
+  try {
+    await _methodChannel.invokeMethod('requestAllFilesAccess');
+  } catch (e) {
+    _logger.warning('Could not open the all files access settings', e);
+  }
+}
+
+/// Absolute path of the shared storage root, e.g. /storage/emulated/0.
+Future<String?> externalStorageRootAndroid() async {
+  try {
+    return await _methodChannel.invokeMethod<String>('externalStorageRoot');
+  } catch (e) {
+    _logger.warning('Could not get the external storage root', e);
+    return null;
+  }
+}
+
 /// Requests the "Nearby devices" permission gating local network access on Android 17+.
 /// Returns true when granted or when running on an older Android version.
 Future<bool> requestLocalNetworkPermissionAndroid() async {

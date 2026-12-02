@@ -5,6 +5,8 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
+import 'package:localsend_app/provider/fs_share_provider.dart';
+import 'package:localsend_app/provider/network/server/controller/fs_controller.dart';
 import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
 import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
@@ -14,6 +16,7 @@ import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
+import 'package:localsend_isolates/rust/api/fs.dart' show FileBrowserParams;
 import 'package:localsend_isolates/rust/api/server.dart' show WebI18n, WebMode, WebParams;
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
@@ -72,6 +75,24 @@ class ServerService extends Notifier<ServerState?> {
 
   late final _receiveController = ReceiveController(_serverUtils);
   late final _sendController = SendController(_serverUtils);
+
+  /// Serves the remote file browser of this device (shared directories).
+  late final _fsController = FsController(ref);
+
+  /// The configuration the remote file browser is served with, derived from the
+  /// user's sharing settings.
+  FileBrowserParams? _fileBrowserParams() {
+    final share = ref.read(fsShareProvider);
+    if (!share.enabled || share.roots.isEmpty) {
+      return null;
+    }
+    return FileBrowserParams(
+      enabled: true,
+      writable: share.writable,
+      maxUploadSize: null,
+      ticketTtlSeconds: 60,
+    );
+  }
 
   StreamSubscription<HttpServerEvent>? _subscription;
 
@@ -179,6 +200,7 @@ class ServerService extends Notifier<ServerState?> {
               pages: customWebPages,
             ),
             showToken: settings.showToken,
+            fileBrowser: _fileBrowserParams(),
           ),
         );
 
@@ -365,6 +387,9 @@ class ServerService extends Notifier<ServerState?> {
       case HttpServerWebFileDownloadEvent():
         // ignore: discarded_futures
         _sendController.onFileDownload(event);
+      case HttpServerFsRequestEvent():
+        // ignore: discarded_futures
+        _fsController.onFsRequest(event);
       case HttpServerListenerFailedEvent():
         // ignore: discarded_futures
         _restartAfterListenerFailure(event.error);

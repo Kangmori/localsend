@@ -132,6 +132,36 @@ pub enum ServerEventV2 {
         session_id: String,
     },
 
+    /// A request of the remote file browser (`/api/localsend/v3/fs/*`) that
+    /// the application must resolve, because only the application knows which
+    /// directories the local user shares and how to reach them (the Storage
+    /// Access Framework on Android, `std::fs` elsewhere).
+    ///
+    /// The request is authenticated: `sender_fingerprint` is the SHA-256
+    /// fingerprint of the peer's client certificate, verified during the mTLS
+    /// handshake. The application decides whether that identity may access the
+    /// requested root and answers on `response_tx`.
+    ///
+    /// Dropping `response_tx` results in a 500 response.
+    FsRequest {
+        /// Identifier of the request, for logging.
+        request_id: String,
+
+        /// The IP address of the peer.
+        ip: PeerIp,
+
+        /// The fingerprint identifying the peer: the SHA-256 fingerprint
+        /// (uppercase hex) of its client certificate. Never `None` for file
+        /// browser requests, which require a client certificate.
+        sender_fingerprint: Option<String>,
+
+        /// What the peer asks for.
+        request: crate::http::dto_fs::FsRequestPayload,
+
+        /// Channel to answer the request.
+        response_tx: oneshot::Sender<crate::http::dto_fs::FsResponse>,
+    },
+
     /// The listening socket failed permanently, e.g. because the OS
     /// invalidated it while the application was suspended (iOS reclaims the
     /// sockets of suspended apps). The server has stopped itself; the

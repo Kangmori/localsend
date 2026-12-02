@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/rust/api/fs.dart';
 import 'package:localsend_isolates/rust/api/model.dart' show FileDto;
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
@@ -44,11 +45,18 @@ class HttpServerStartTask implements BaseHttpServerTask {
   /// application instance request this one to show itself. `null` disables it.
   final String? showToken;
 
+  /// Enables the remote file browser endpoints (`/api/localsend/v3/fs/*`).
+  ///
+  /// `null` (or `enabled: false`) leaves them disabled, so no peer can browse
+  /// this device.
+  final FileBrowserParams? fileBrowser;
+
   HttpServerStartTask({
     required this.pin,
     required this.verifyChecksums,
     required this.web,
     required this.showToken,
+    required this.fileBrowser,
   });
 }
 
@@ -162,6 +170,21 @@ class HttpServerFailFileDownloadTask implements BaseHttpServerTask {
   HttpServerFailFileDownloadTask({
     required this.sessionId,
     required this.fileId,
+  });
+}
+
+/// Answers a pending [HttpServerFsRequestEvent] with the result of the
+/// operation the application performed.
+///
+/// Does nothing if the request already ended, e.g. because the peer
+/// disconnected while the directory was being listed.
+class HttpServerFsRespondTask implements BaseHttpServerTask {
+  final String requestId;
+  final FsResponse response;
+
+  HttpServerFsRespondTask({
+    required this.requestId,
+    required this.response,
   });
 }
 
@@ -356,6 +379,33 @@ class HttpServerListenerFailedEvent extends HttpServerEvent {
   });
 }
 
+/// A peer requested something from the remote file browser
+/// (`/api/localsend/v3/fs/*`).
+///
+/// Must be answered with a [HttpServerFsRespondTask].
+class HttpServerFsRequestEvent extends HttpServerEvent {
+  /// Identifier used to answer the request.
+  final String requestId;
+
+  /// The IP address of the peer.
+  final String ip;
+
+  /// The fingerprint of the peer's client certificate, verified during the
+  /// mTLS handshake. Use this (never a self-reported fingerprint) to decide
+  /// whether the peer is trusted.
+  final String? senderFingerprint;
+
+  /// What the peer asks for.
+  final FsRequestPayload request;
+
+  HttpServerFsRequestEvent({
+    required this.requestId,
+    required this.ip,
+    required this.senderFingerprint,
+    required this.request,
+  });
+}
+
 class _ReceiveSession {
   final HttpServerReceiveConfig config;
 
@@ -427,6 +477,7 @@ Future<void> setupHttpServerIsolate(
                   verifyChecksums: startTask.verifyChecksums,
                   web: startTask.web,
                   showToken: startTask.showToken,
+                  fileBrowser: startTask.fileBrowser,
                 );
           } catch (e) {
             // Starting failed (e.g. the port is already in use).
@@ -550,6 +601,15 @@ Future<void> setupHttpServerIsolate(
                   );
                 case RsServerEvent_Show(:final args):
                   emit(HttpServerShowEvent(args: args));
+                case RsServerEvent_FsRequest(:final requestId, :final ip, :final senderFingerprint, :final request):
+                  emit(
+                    HttpServerFsRequestEvent(
+                      requestId: requestId,
+                      ip: ip,
+                      senderFingerprint: senderFingerprint,
+                      request: request,
+                    ),
+                  );
                 case RsServerEvent_ListenerFailed(:final error):
                   ref.read(_receiveSessionProvider).session = null;
                   emit(HttpServerListenerFailedEvent(error: error));
@@ -612,6 +672,9 @@ Future<void> setupHttpServerIsolate(
                 sessionId: failTask.sessionId,
                 fileId: failTask.fileId,
               );
+          return;
+        case HttpServerFsRespondTask fsTask:
+          await ref.read(httpServerProvider).respondFs(requestId: fsTask.requestId, response: fsTask.response);
           return;
       }
     },

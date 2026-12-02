@@ -1,3 +1,5 @@
+import 'dart:io' show Directory, File, Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
@@ -6,8 +8,10 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/about/about_page.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
 import 'package:localsend_app/pages/donation/donation_page.dart';
+import 'package:localsend_app/pages/fs_share_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
+import 'package:localsend_app/provider/fs_share_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
@@ -18,6 +22,7 @@ import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/custom_dropdown_button.dart';
 import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
@@ -226,33 +231,46 @@ class SettingsTab extends StatelessWidget {
                 if (checkPlatformWithFileSystem())
                   _SettingsEntry(
                     label: t.settingsTab.receive.destination,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        backgroundColor: Theme.of(context).inputDecorationTheme.fillColor,
-                        shape: RoundedRectangleBorder(borderRadius: Theme.of(context).inputDecorationTheme.borderRadius),
-                        foregroundColor: Theme.of(context).colorScheme.onSurface,
-                      ),
-                      onPressed: () async {
-                        if (vm.settings.destination != null) {
-                          await ref.notifier(settingsProvider).setDestination(null);
-                          if (defaultTargetPlatform == TargetPlatform.macOS) {
-                            await removeExistingDestinationAccess();
-                          }
-                          return;
-                        }
-
-                        final directory = await pickDirectoryPath();
-                        if (directory != null) {
-                          if (defaultTargetPlatform == TargetPlatform.macOS) {
-                            await persistDestinationFolderAccess(directory);
-                          }
-                          await ref.notifier(settingsProvider).setDestination(directory);
-                        }
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: Text(vm.settings.destination ?? t.settingsTab.receive.downloads, style: Theme.of(context).textTheme.titleMedium),
-                      ),
+                    description: '点按选择目录；右侧 ✕ 恢复为系统下载目录。目录不可用时会自动回退。',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              backgroundColor: Theme.of(context).inputDecorationTheme.fillColor,
+                              shape: RoundedRectangleBorder(borderRadius: Theme.of(context).inputDecorationTheme.borderRadius),
+                              foregroundColor: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            // Always opens the picker: the old behaviour cleared the
+                            // destination on the first tap, which looked like the
+                            // selection had no effect at all.
+                            onPressed: () async => await _pickReceiveDestination(context, ref),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Text(
+                                vm.settings.destination ?? t.settingsTab.receive.downloads,
+                                style: Theme.of(context).textTheme.titleMedium,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (vm.settings.destination != null)
+                          IconButton(
+                            tooltip: '恢复默认（下载目录）',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () async {
+                              await ref.notifier(settingsProvider).setDestination(null);
+                              if (defaultTargetPlatform == TargetPlatform.macOS) {
+                                await removeExistingDestinationAccess();
+                              }
+                              if (context.mounted) {
+                                context.showSnackBar('已恢复为系统下载目录');
+                              }
+                            },
+                          ),
+                      ],
                     ),
                   ),
                 if (checkPlatformWithGallery())
@@ -470,6 +488,16 @@ class SettingsTab extends StatelessWidget {
                       await context.push(() => const NetworkInterfacesPage());
                     },
                   ),
+                _ButtonEntry(
+                  label: '文件共享',
+                  buttonLabel: switch (ref.watch(fsShareProvider).enabled) {
+                    true => '${ref.watch(fsShareProvider).roots.length} 个目录',
+                    false => '已关闭',
+                  },
+                  onTap: () async {
+                    await context.push(() => const FsSharePage());
+                  },
+                ),
                 if (vm.advanced)
                   _SettingsEntry(
                     label: t.settingsTab.network.discoveryTimeout,
@@ -802,5 +830,60 @@ extension on ColorMode {
       ColorMode.yaru => 'Yaru',
       ColorMode.custom => t.settingsTab.general.colorOptions.custom,
     };
+  }
+}
+
+/// Lets the user pick the directory that received files are saved to.
+///
+/// The chosen directory is verified to be writable before it is stored, so a
+/// read-only or missing folder cannot silently swallow later transfers.
+Future<void> _pickReceiveDestination(BuildContext context, Ref ref) async {
+  String? directory;
+  try {
+    directory = await pickDirectoryPath();
+  } catch (e) {
+    if (context.mounted) {
+      context.showSnackBar('无法打开目录选择器：$e');
+    }
+    return;
+  }
+
+  if (directory == null) {
+    if (context.mounted) {
+      context.showSnackBar('已取消选择');
+    }
+    return;
+  }
+  if (directory.trim().isEmpty) {
+    if (context.mounted) {
+      context.showSnackBar('未选择有效目录');
+    }
+    return;
+  }
+
+  // Android picks a SAF tree (content://...), which cannot be probed with dart:io.
+  if (!directory.startsWith('content://')) {
+    try {
+      final dir = Directory(directory);
+      if (!await dir.exists()) {
+        await dir.create(recursive: true);
+      }
+      final probe = File('${dir.path}${Platform.pathSeparator}.localsend_write_test');
+      await probe.writeAsString('ok', flush: true);
+      await probe.delete();
+    } catch (e) {
+      if (context.mounted) {
+        context.showSnackBar('该目录不可写入：$e');
+      }
+      return;
+    }
+  }
+
+  if (defaultTargetPlatform == TargetPlatform.macOS) {
+    await persistDestinationFolderAccess(directory);
+  }
+  await ref.notifier(settingsProvider).setDestination(directory);
+  if (context.mounted) {
+    context.showSnackBar('保存目录已设为：$directory');
   }
 }

@@ -140,6 +140,22 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+                // Remote file browser: sharing arbitrary directories needs the
+                // "all files access" special permission (MANAGE_EXTERNAL_STORAGE),
+                // which the user grants in the system settings.
+                "hasAllFilesAccess" -> {
+                    result.success(hasAllFilesAccess())
+                }
+
+                "requestAllFilesAccess" -> {
+                    requestAllFilesAccess()
+                    result.success(null)
+                }
+
+                "externalStorageRoot" -> {
+                    result.success(Environment.getExternalStorageDirectory().absolutePath)
+                }
+
                 else -> result.notImplemented()
             }
         }
@@ -165,6 +181,33 @@ class MainActivity : FlutterActivity() {
     @Suppress("DEPRECATION")
     private fun getDownloadsDirectory(): String {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
+    }
+
+    private fun hasAllFilesAccess(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            true
+        }
+    }
+
+    /// Opens the system screen where the user grants "all files access".
+    ///
+    /// MANAGE_EXTERNAL_STORAGE cannot be requested with the normal permission
+    /// dialog; only this settings page grants it.
+    private fun requestAllFilesAccess() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return
+        }
+        try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        }
     }
 
     private fun isAnimationsEnabled() : Boolean {

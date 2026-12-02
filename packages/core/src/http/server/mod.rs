@@ -1,11 +1,13 @@
 pub mod common;
 mod connection_limit;
+pub mod fs;
 pub mod internal;
 mod peer_ip;
 pub mod v2;
 pub mod v3;
 pub mod web;
 
+pub use fs::FileBrowserConfig;
 pub use peer_ip::PeerIp;
 
 use crate::crypto::cert::{fingerprint_from_cert_der, public_key_from_cert_der};
@@ -88,6 +90,13 @@ pub struct AppState {
     /// State of the v2 protocol endpoints. `None` disables the v2 routes.
     v2: Option<Arc<V2State>>,
 
+    /// State of the remote file browser endpoints. `None` disables them.
+    ///
+    /// Behind a lock so the endpoints can be turned on and off while the
+    /// server runs, without restarting it (a restart would drop active
+    /// connections, and the shared roots change far more often than the port).
+    pub(crate) fs: Arc<std::sync::RwLock<Option<Arc<fs::FsState>>>>,
+
     /// Limits the connections being served, shared by the IPv4 and IPv6 listeners.
     connection_limiter: Arc<ConnectionLimiter>,
 }
@@ -98,6 +107,7 @@ impl AppState {
         internal_config: Option<InternalConfig>,
         v2_config: Option<ServerConfigV2>,
         web_config: WebConfig,
+        fs: Arc<std::sync::RwLock<Option<Arc<fs::FsState>>>>,
     ) -> Self {
         let v2 = v2_config.map(|config| {
             Arc::new(V2State {
@@ -122,6 +132,7 @@ impl AppState {
                 NonZeroUsize::new(200).unwrap(),
             ))),
             v2,
+            fs,
             connection_limiter: ConnectionLimiter::new(MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP),
         }
     }
@@ -131,6 +142,10 @@ impl AppState {
 /// (as opposed to the event channels which are driven by incoming requests).
 pub struct ServerHandle {
     v2: Option<Arc<V2State>>,
+
+    /// State of the remote file browser endpoints, shared with the [AppState]
+    /// of the running server.
+    fs: Arc<std::sync::RwLock<Option<Arc<fs::FsState>>>>,
 
     /// The port the listeners are bound to.
     port: u16,
@@ -211,6 +226,37 @@ impl ServerHandle {
             _ => false,
         }
     }
+
+    /// Turns the remote file browser endpoints on (`Some`) or off (`None`).
+    ///
+    /// Requires the application to listen to [ServerEventV2::FsRequest]; those
+    /// events are sent on the same channel as the other server events.
+    ///
+    /// Returns `false` when the server was started without the v2 endpoints,
+    /// which the file browser depends on: there would be no event channel.
+    pub fn set_file_browser(&self, config: Option<FileBrowserConfig>) -> bool {
+        let config = match config {
+            Some(config) => config,
+            None => {
+                *self
+                    .fs
+                    .write()
+                    .unwrap_or_else(|err| err.into_inner()) = None;
+                return self.v2.is_some();
+            }
+        };
+
+        let Some(v2) = &self.v2 else {
+            tracing::warn!(
+                "Cannot enable the file browser: the server runs without the v2 endpoints"
+            );
+            return false;
+        };
+
+        let state = fs::FsState::new(v2.event_tx.clone(), config);
+        *self.fs.write().unwrap_or_else(|err| err.into_inner()) = Some(state);
+        true
+    }
 }
 
 /// Binds the server to the specified port on both IPv4 and IPv6 addresses.
@@ -229,7 +275,14 @@ pub async fn start_with_port(
 
     let ipv4_socket_addr = SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), port);
     let info = Arc::new(Mutex::new(info));
-    let state = AppState::new(info.clone(), internal_config, v2_config, web_config);
+    let fs = Arc::new(std::sync::RwLock::new(None));
+    let state = AppState::new(
+        info.clone(),
+        internal_config,
+        v2_config,
+        web_config,
+        fs.clone(),
+    );
 
     let ipv4_listener = tokio::net::TcpListener::bind(ipv4_socket_addr).await?;
     // With port 0, the IPv6 listener must reuse the port the IPv4 listener got.
@@ -292,6 +345,7 @@ pub async fn start_with_port(
 
     Ok(ServerHandle {
         v2: state.v2.clone(),
+        fs,
         port: bound_port,
         ipv6_bound,
         task: Mutex::new(Some(task)),
@@ -700,6 +754,25 @@ async fn handle_request_inner(mut req: Request<Incoming>) -> Result<Response<Box
                 .await?
                 .into_response())
         }
+        // Remote file browser. Served only while the application keeps the
+        // file browser enabled; every endpoint handles its own authorization,
+        // which requires a client certificate.
+        (&Method::GET, "/api/localsend/v3/fs/info") => fs::info(state, client_info).await,
+        (&Method::POST, "/api/localsend/v3/fs/list") => fs::list(req, state, client_info).await,
+        (&Method::POST, "/api/localsend/v3/fs/stat") => fs::stat(req, state, client_info).await,
+        (&Method::POST, "/api/localsend/v3/fs/prepare-download") => {
+            fs::prepare_download(req, state, client_info).await
+        }
+        (&Method::GET, "/api/localsend/v3/fs/download") => {
+            fs::download(req, state, client_info).await
+        }
+        (&Method::POST, "/api/localsend/v3/fs/prepare-upload") => {
+            fs::prepare_upload(req, state, client_info).await
+        }
+        (&Method::POST, "/api/localsend/v3/fs/upload") => {
+            fs::upload(req, state, client_info).await
+        }
+        (&Method::POST, "/api/localsend/v3/fs/op") => fs::op(req, state, client_info).await,
         _ => {
             let mut res = Response::new(response::empty_body());
             *res.status_mut() = StatusCode::NOT_FOUND;

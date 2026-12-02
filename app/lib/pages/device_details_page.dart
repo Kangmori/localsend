@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
+import 'package:localsend_app/pages/remote_files_page.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
@@ -75,8 +76,10 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
       body: ResponsiveListView(
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 20,
+            runSpacing: 12,
             children: [
               BigButton(
                 icon: favoriteEntry != null ? Icons.favorite : Icons.favorite_border,
@@ -85,7 +88,6 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
                 width: 120,
                 onTap: () async => await _toggleFavorite(favoriteEntry),
               ),
-              const SizedBox(width: 20),
               BigButton(
                 icon: Icons.verified_user,
                 label: t.deviceDetailsPage.verify,
@@ -97,6 +99,14 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
                   ),
                 ),
               ),
+              if (favoriteEntry != null)
+                BigButton(
+                  icon: Icons.folder_open,
+                  label: '浏览文件',
+                  filled: false,
+                  width: 120,
+                  onTap: () async => await context.push(() => RemoteFilesPage(device: device)),
+                ),
             ],
           ),
           const SizedBox(height: 30),

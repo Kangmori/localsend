@@ -1,3 +1,110 @@
+# LocalSend · 局域网远程文件浏览（本 Fork）
+
+> **这是一个 fork，不是上游官方版本。** 在原生 LocalSend（点对点传文件）之上，本 fork 增加了一套
+> **可选的局域网网盘**：受信任的设备之间可以互相浏览共享目录、下载/上传文件与整个文件夹、
+> 新建/重命名/删除。所有改动都建立在原有 mTLS 身份之上，**不修改上游协议**，
+> 而是新增可选的 `/api/localsend/v3/fs/*` 扩展端点；老版本客户端完全不受影响。
+>
+> 上游基线：`localsend/localsend` @ `44f48f1`（浅克隆）。本 fork 仅供自用/侧载构建。
+
+## 功能一览
+
+| 能力 | 说明 |
+| --- | --- |
+| 共享目录 | 共享方在「设置 → 网络 → 文件共享」选择目录（Windows 任意目录；Android 需「所有文件访问权限」） |
+| 浏览 | 浏览方在「设备详情 → 浏览文件」列出目录，显示大小 / MIME / 图标 |
+| 下载 | 单文件、**整个文件夹（递归）**、**多选批量**；保存到系统下载目录（可自定义） |
+| 上传 | **多选文件**、**整个文件夹（递归）**、单文件；上传后自动刷新列表 |
+| 管理 | 新建文件夹、重命名、删除（目录递归、支持批量）；危险操作二次确认 |
+| 交互 | 长按 = 进入多选；返回键先在多选/目录层级内回退，只有到根目录才退出页面 |
+| 授权 | 只有**双方互相收藏**（证书指纹匹配）可用；默认只读，写入需共享方显式开启「允许对端写入」 |
+| 进度 | 传输期间列表顶部显示「下载 3/12：xxx」「上传：yyy」「删除：zzz」并禁用按钮 |
+
+## 安全模型（为什么可以放心开）
+
+1. **身份 = 客户端证书指纹**：所有 fs 端点都要求 mTLS 客户端证书，指纹在 Rust 侧从握手结果读取，
+   绝不采信请求体里自称的 `fingerprint`；无证书的浏览器一律 403。
+2. **对端只见目录编号**：协议只传 `rootId` + 相对路径，真实路径永不外泄；路径校验拒绝
+   `..`、绝对路径、盘符、Windows 保留设备名、控制字符、尾随点/空格。
+3. **一次性令牌**：`prepare-download` / `prepare-upload` 发放的令牌绑定 `ip + 证书指纹`、默认 60 秒、
+   常量时间比较、用一次即失效。
+4. **默认最小权限**：`writable` 默认关闭；共享根本身禁止删除/移动/复制；不跟随符号链接/junction。
+5. **限流与并发**：每指纹 120 请求 / 10 秒，全局并发 16，JSON body ≤ 64 KiB，票据上限 256。
+
+## 顺带修复的上游问题
+
+- **「设置 → 接收 → 保存目录」选中后不生效**：上游逻辑是“已设置时点一下 = 清空”，
+  看起来像永远只认下载目录。本 fork 改为点击总是打开选择器、右侧 ✕ 恢复默认、
+  选中即校验可写并弹出确认。
+- **接收目录不可用时传输直接失败**：现在会自动重建目录，失败则回退到系统下载目录并记录日志。
+
+## 平台支持
+
+| 平台 | 作为共享方 | 作为浏览方 |
+| --- | --- | --- |
+| Windows x64 | ✅ | ✅ |
+| Android arm64-v8a | ✅（需「所有文件访问权限」，侧载安装） | ✅（上传文件夹暂不支持，可多选文件） |
+| macOS / Linux | 代码同 Windows（未构建验证） | 同左 |
+| iOS | — | — |
+
+## 构建
+
+环境与踩坑见 [`docs/remote-file-browser/toolchain.md`](docs/remote-file-browser/toolchain.md)（Rust 1.100 / Flutter 3.41.9 via FVM / FRB codegen 2.12.0 / JDK 21 / NDK 28.2）。
+
+```powershell
+# Windows
+$env:CL='/utf-8'                      # 中文代码页下规避插件源码 C4819
+cd app; fvm flutter build windows --release
+
+# Android（仅 arm64-v8a）
+$env:ANDROID_NDK_HOME='<sdk>\ndk\28.2.13676358'
+$env:JAVA_HOME='<jdk21>'
+cd app; fvm flutter build apk --release --target-platform android-arm64
+```
+
+首次构建 Windows 前需生成 `app/windows/localsend_msix_helper.msix`（命令见 toolchain.md §5）。
+
+## 验证
+
+```bash
+cargo test --features full --test fs_server        # 4 passed（读/Range、写、只读拒绝、穿越与匿名）
+cargo test --features full --lib http::server::fs  # 9 passed
+cd app && fvm flutter analyze                      # No issues found!
+fvm flutter test test/unit/fs_share_config_test.dart   # 4 passed
+```
+
+## 文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [`docs/remote-file-browser/README.md`](docs/remote-file-browser/README.md) | 可行性探究、架构、鉴权模型、平台差异、里程碑 |
+| [`docs/remote-file-browser/api.md`](docs/remote-file-browser/api.md) | `v3/fs` 端点、DTO、错误码、curl 示例 |
+| [`docs/remote-file-browser/DEV-GUIDE.md`](docs/remote-file-browser/DEV-GUIDE.md) | **开发与上游同步指南**：逐文件改动锚点、升级流程、不变量、排障 |
+| [`docs/remote-file-browser/DELIVERY.md`](docs/remote-file-browser/DELIVERY.md) | 各版本交付内容与端到端实测记录 |
+| [`docs/remote-file-browser/toolchain.md`](docs/remote-file-browser/toolchain.md) | 工具链安装、构建坑（C4819 / msix / Gradle 代理 / 签名） |
+| [`docs/remote-file-browser/CHANGES.patch`](docs/remote-file-browser/CHANGES.patch) | 相对上游 `44f48f1` 的源码补丁（`git apply --3way`） |
+| [`docs/remote-file-browser/dart-integration.md`](docs/remote-file-browser/dart-integration.md) | 最初的接线说明（历史资料，已被实现取代） |
+
+## 与上游同步
+
+```bash
+git remote add upstream https://github.com/localsend/localsend.git
+git fetch upstream --tags
+git switch -c sync/upstream-<版本> upstream/main
+git apply --3way docs/remote-file-browser/CHANGES.patch
+# 之后按 DEV-GUIDE.md 第 3 节：cargo check → FRB codegen → dart format → analyze → 打包
+```
+
+## 说明
+
+- 上游 `AGENTS.md` 明确不接受 AI 生成的贡献，因此**本 fork 不向上游提 PR**，仅作个人/内部构建使用。
+- 许可证与版权归 LocalSend 原作者所有（见 [LICENSE](LICENSE)），本 fork 的改动同样遵循该许可证。
+
+---
+
+<details>
+<summary>以下为上游 README 原文（未改动）</summary>
+
 # LocalSend
 
 [![CI status][ci-badge]][ci-workflow]
@@ -333,3 +440,6 @@ Instructions in [localsend/snap/README.md](https://github.com/localsend/snap/blo
 <a href="https://github.com/localsend/localsend/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=localsend/localsend"  alt="Localsend Contributors"/>
 </a>
+
+
+</details>
